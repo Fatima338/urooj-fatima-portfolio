@@ -1799,10 +1799,10 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
   };
 
   const editBtn = mkBtn('✏️ Edit Website', '#c05621');
-  const addProjBtn = mkBtn('➕ Add Project Card', '#2b6cb0');
-  const publishBtn = mkBtn('☁️ Save & Publish Live', '#2f855a');
+  const addProjBtn = mkBtn('➕ Add Project', '#2b6cb0');
+  const downloadBtn = mkBtn('💾 Download Final HTML', '#2f855a');
 
-  addProjBtn.style.display = publishBtn.style.display = 'none';
+  addProjBtn.style.display = downloadBtn.style.display = 'none';
 
   let editing = false;
   const getGrid = () => document.querySelector('#work .grid, #work [class*="grid"], main section:nth-of-type(2) .grid');
@@ -1827,12 +1827,12 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
     document.querySelectorAll('img, svg').forEach(el => {
       if (el.closest('#uf-admin-bar') || el.closest('.uf-del-btn') || el.closest('.uf-add-thumb-btn')) return;
       const rect = el.getBoundingClientRect();
-      if (rect.width < 36 || rect.height < 28) return;
+      if (rect.width < 32 || rect.height < 24) return;
 
       if (enable) {
         el.style.outline = '2px dashed #c05621';
         el.style.cursor = 'pointer';
-        el.title = 'Click to replace this image';
+        el.title = 'Click to upload/replace image';
         el.onclick = (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1868,8 +1868,8 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
         card.appendChild(delCard);
 
         const strip = Array.from(card.querySelectorAll('div')).find(d => {
-          const imgs = d.querySelectorAll(':scope > img, :scope > button > img, :scope > div > img');
-          return imgs.length >= 1 && d.getBoundingClientRect().height > 30 && d.getBoundingClientRect().height < 130;
+          const imgs = d.querySelectorAll('img');
+          return imgs.length >= 1 && d.getBoundingClientRect().height > 25 && d.getBoundingClientRect().height < 140;
         });
 
         if (strip) {
@@ -1887,7 +1887,7 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
           const addThumb = document.createElement('button');
           addThumb.type = 'button';
           addThumb.className = 'uf-add-thumb-btn';
-          addThumb.textContent = '➕ Add Photo';
+          addThumb.textContent = '+ Add Photo';
           addThumb.contentEditable = 'false';
           addThumb.style.cssText = 'padding:6px 10px;border:2px dashed #c05621;border-radius:8px;background:#fffaf0;color:#c05621;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;';
           addThumb.onclick = (e) => {
@@ -1934,7 +1934,7 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
     document.body.contentEditable = editing;
     bar.contentEditable = false;
     editBtn.textContent = editing ? '❌ Exit Edit' : '✏️ Edit Website';
-    addProjBtn.style.display = publishBtn.style.display = editing ? 'inline-block' : 'none';
+    addProjBtn.style.display = downloadBtn.style.display = editing ? 'inline-block' : 'none';
     refreshControls(editing);
 
     if (editing) {
@@ -1945,50 +1945,23 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
     }
   };
 
-  publishBtn.onclick = async () => {
-    let token = localStorage.getItem('uf_gh_token');
-    if (!token) {
-      token = prompt('Paste your GitHub Token (ghp_...) once — it stays saved in your browser:');
-      if (!token) return;
-      localStorage.setItem('uf_gh_token', token.trim());
-    }
-    publishBtn.textContent = '⏳ Saving Live...';
-    try {
-      document.body.contentEditable = false;
-      refreshControls(false);
-      bar.remove();
-      const cleanHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      document.body.appendChild(bar);
-      editing = false;
-      editBtn.textContent = '✏️ Edit Website';
-      addProjBtn.style.display = publishBtn.style.display = 'none';
-
-      const api = 'https://github.com';
-      const headers = { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' };
-      const getRes = await fetch(api, { headers });
-      const fileData = await getRes.json();
-
-      const utf8Bytes = new TextEncoder().encode(cleanHtml);
-      let bin = '';
-      utf8Bytes.forEach(b => bin += String.fromCharCode(b));
-      const contentB64 = btoa(bin);
-
-      const putRes = await fetch(api, {
-        method: 'PUT',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: 'Live visual edit update', content: contentB64, sha: fileData.sha })
-      });
-      if (!putRes.ok) throw new Error('Token invalid or permission error');
-      alert('✅ Saved! Your live website will update automatically in 15 seconds!');
-    } catch (err) {
-      localStorage.removeItem('uf_gh_token');
-      alert('❌ Save failed: ' + err.message);
-    } finally {
-      publishBtn.textContent = '☁️ Save & Publish Live';
-    }
+  downloadBtn.onclick = () => {
+    document.body.contentEditable = false;
+    refreshControls(false);
+    bar.remove();
+    const cleanHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([cleanHtml], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'index.html';
+    a.click();
+    document.body.appendChild(bar);
+    editing = false;
+    editBtn.textContent = '✏️ Edit Website';
+    addProjBtn.style.display = downloadBtn.style.display = 'none';
   };
 
-  bar.append(editBtn, addProjBtn, publishBtn);
+  bar.append(editBtn, addProjBtn, downloadBtn);
   document.body.appendChild(bar);
 }
 </script>
