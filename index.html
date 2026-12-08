@@ -1808,28 +1808,51 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
   let editing = false;
   const getGrid = () => document.querySelector('#work .grid, #work [class*="grid"], main section:nth-of-type(2) .grid');
 
+  const triggerImageReplace = (el) => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = () => {
+      const file = inp.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (el.tagName.toLowerCase() === 'img') {
+          el.src = reader.result;
+        } else {
+          const newImg = document.createElement('img');
+          newImg.src = reader.result;
+          newImg.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:top;border-radius:inherit;display:block;';
+          el.replaceWith(newImg);
+          refreshControls(true);
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+    inp.click();
+  };
+
   const refreshControls = (enable) => {
     document.querySelectorAll('.uf-del-btn').forEach(b => b.remove());
 
-    document.querySelectorAll('img').forEach(img => {
+    document.querySelectorAll('img, svg').forEach(el => {
+      if (el.closest('#uf-admin-bar') || el.closest('a') || el.closest('button')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 60 || rect.height < 60) return;
+
       if (enable) {
-        img.style.outline = '2px dashed #c05621';
-        img.style.cursor = 'pointer';
-        img.onclick = (e) => {
-          e.preventDefault(); e.stopPropagation();
-          const inp = document.createElement('input');
-          inp.type = 'file'; inp.accept = 'image/*';
-          inp.onchange = () => {
-            const file = inp.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => { img.src = reader.result; };
-            reader.readAsDataURL(file);
-          };
-          inp.click();
+        el.style.outline = '2px dashed #c05621';
+        el.style.cursor = 'pointer';
+        el.title = 'Click to upload/replace image or screenshot';
+        el.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerImageReplace(el);
         };
       } else {
-        img.style.outline = ''; img.style.cursor = ''; img.onclick = null;
+        el.style.outline = '';
+        el.style.cursor = '';
+        el.onclick = null;
       }
     });
 
@@ -1868,7 +1891,6 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
     clone.querySelectorAll('.uf-del-btn').forEach(b => b.remove());
     lastSec.after(clone);
     refreshControls(true);
-    alert('Section duplicated! Click any text or image to customize it.');
   };
 
   editBtn.onclick = () => {
@@ -1924,7 +1946,7 @@ if (localStorage.getItem('portfolio_admin') === 'true') {
       alert('✅ Saved! Your live website will update automatically in 15 seconds!');
     } catch (err) {
       localStorage.removeItem('uf_gh_token');
-      alert('❌ Save failed: ' + err.message + '. Click Save & Publish Live again to re-enter your GitHub token.');
+      alert('❌ Save failed: ' + err.message);
     } finally {
       publishBtn.textContent = '☁️ Save & Publish Live';
     }
