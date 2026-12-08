@@ -1785,27 +1785,99 @@ body.editing .assistant{display:none}
 if (location.search.includes('admin=uurooj')) {
   localStorage.setItem('portfolio_admin', 'true');
 }
-if (localStorage.getItem('portfolio_admin') === 'true' && !document.querySelector('[data-act="edit-on"]')) {
-  const btn = document.createElement('button');
-  btn.textContent = '✏️ Edit Website';
-  btn.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:9999;background:#1a202c;color:#fff;border:none;padding:10px 16px;border-radius:999px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+if (localStorage.getItem('portfolio_admin') === 'true') {
+  const bar = document.createElement('div');
+  bar.id = 'uf-admin-bar';
+  bar.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:9999;display:flex;gap:8px;flex-wrap:wrap;';
+
+  const editBtn = document.createElement('button');
+  editBtn.textContent = '✏️ Edit Website';
+  editBtn.style.cssText = 'background:#1a202c;color:#fff;border:none;padding:10px 16px;border-radius:999px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+
+  const addProjBtn = document.createElement('button');
+  addProjBtn.textContent = '➕ Add New Project';
+  addProjBtn.style.cssText = 'display:none;background:#c05621;color:#fff;border:none;padding:10px 16px;border-radius:999px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+
   let editing = false;
-  btn.onclick = () => {
+
+  const enableImageUpload = (enable) => {
+    document.querySelectorAll('img').forEach(img => {
+      if (enable) {
+        img.style.outline = '2px dashed #c05621';
+        img.style.cursor = 'pointer';
+        img.title = 'Click to upload/replace screenshot';
+        img.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const inp = document.createElement('input');
+          inp.type = 'file';
+          inp.accept = 'image/*';
+          inp.onchange = () => {
+            const file = inp.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => { img.src = reader.result; };
+            reader.readAsDataURL(file);
+          };
+          inp.click();
+        };
+      } else {
+        img.style.outline = '';
+        img.style.cursor = '';
+        img.onclick = null;
+      }
+    });
+  };
+
+  addProjBtn.onclick = () => {
+    const grid = document.querySelector('#work .grid, #work [class*="grid"], main section:nth-of-type(2) .grid');
+    const firstCard = grid ? grid.firstElementChild : null;
+    if (!firstCard) { alert('Project grid not found!'); return; }
+    const clone = firstCard.cloneNode(true);
+    const titleEl = clone.querySelector('h3, h2');
+    if (titleEl) titleEl.textContent = 'New Website Project';
+    const descEl = clone.querySelector('p');
+    if (descEl) descEl.textContent = 'Click here to edit project description.';
+    const linkEl = clone.querySelector('a[href]');
+    if (linkEl) {
+      const url = prompt('Enter live website URL (e.g. https://example.com):', 'https://');
+      if (url) linkEl.href = url;
+    }
+    grid.appendChild(clone);
+    enableImageUpload(true);
+    alert('New project card added! Click its image to upload a screenshot and click text to edit.');
+  };
+
+  editBtn.onclick = () => {
     editing = !editing;
     document.body.contentEditable = editing;
-    btn.textContent = editing ? '💾 Save & Download HTML' : '✏️ Edit Website';
-    if (!editing) {
-      btn.remove();
+    bar.contentEditable = false;
+    addProjBtn.style.display = editing ? 'inline-block' : 'none';
+    editBtn.textContent = editing ? '💾 Save & Download HTML' : '✏️ Edit Website';
+    enableImageUpload(editing);
+
+    if (editing) {
+      document.querySelectorAll('a[href]').forEach(a => {
+        if (a.closest('#uf-admin-bar')) return;
+        a.ondblclick = (e) => {
+          e.preventDefault();
+          const newUrl = prompt('Edit link URL:', a.href);
+          if (newUrl) a.href = newUrl;
+        };
+      });
+    } else {
+      bar.remove();
       const b = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], {type: 'text/html'});
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b);
       a.download = 'index.html';
       a.click();
-      document.body.appendChild(btn);
+      document.body.appendChild(bar);
     }
   };
-  document.body.appendChild(btn);
+
+  bar.appendChild(editBtn);
+  bar.appendChild(addProjBtn);
+  document.body.appendChild(bar);
 }
 </script>
-</body>
-</html>
