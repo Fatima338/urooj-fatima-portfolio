@@ -1781,5 +1781,31 @@ body.editing .assistant{display:none}
 })();
 </script>
 
-
-</body><div style="position: fixed; z-index: 2147483647; pointer-events: none; background: rgb(115, 92, 255); color: white; padding: 4px 8px; border-radius: 10px; font: 12px system-ui; box-shadow: rgba(0, 0, 0, 0.267) 0px 2px 8px; left: 12px; top: 12px;">Freebuff</div></html>
+<script>
+if (location.search.includes('admin=uurooj')) {
+  localStorage.setItem('portfolio_admin', 'true');
+}
+if (localStorage.getItem('portfolio_admin') === 'true' && !document.querySelector('[data-act="edit-on"]')) {
+  const btn = document.createElement('button');
+  btn.textContent = '✏️ Edit Website';
+  btn.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:9999;background:#1a202c;color:#fff;border:none;padding:10px 16px;border-radius:999px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+  let editing = false;
+  btn.onclick = () => {
+    editing = !editing;
+    document.body.contentEditable = editing;
+    btn.textContent = editing ? '💾 Save & Download HTML' : '✏️ Edit Website';
+    if (!editing) {
+      btn.remove();
+      const b = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], {type: 'text/html'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'index.html';
+      a.click();
+      document.body.appendChild(btn);
+    }
+  };
+  document.body.appendChild(btn);
+}
+</script>
+</body>
+</html>
